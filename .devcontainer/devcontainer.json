@@ -1,0 +1,13 @@
+{
+  "name": "research-template",
+  "image": "mcr.microsoft.com/devcontainers/python:3.14",
+  "postCreateCommand": "uv sync && git config core.hooksPath .githooks",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff"
+      ]
+    }
+  }
+}
