@@ -10,10 +10,14 @@ study:
     they are cytotoxic in vitro?
   lock_date: null            # set to the commit date when the lock commit is made
   seen_statement: >
-    Not yet locked. Seen at drafting time: no NCI-60, PRISM or GDSC value; five
-    ChEMBL activity records for betulinic acid, surfaced incidentally during the
-    data-access check of 2026-12-27 (four GI50/IC50 values and one assay
-    description). Not seen: every value in the held-out sources below.
+    Not yet locked. Potency side: no NCI-60, PRISM or GDSC value has been seen;
+    the whole ChEMBL development set has been fetched and characterised, so it
+    is development data and not held out. Exposure side: fully examined in the
+    step 2 review, so no exposure number in this study is out-of-sample, and
+    predictions combining the two are predictions about held-out potency data
+    only. Solubility anchors are taken from the abstract of Jaeger 2007
+    (10.1055/s-2007-967106); its full text could not be reached and its method
+    and detection limit are therefore unverified.
 
 compounds:
   betulinic_acid:
@@ -22,7 +26,7 @@ compounds:
     in_exposure_comparison: true
   inotodiol:
     chembl_id: CHEMBL449088
-    in_exposure_comparison: true
+    in_exposure_comparison: false   # only 4 potency records in ChEMBL
   betulin:
     chembl_id: CHEMBL23236
     in_exposure_comparison: false   # no oral PK study exists; content analysis only
@@ -32,6 +36,15 @@ estimand:
   definition: >
     delta = log10(C_exposure) - log10(C_potency), both expressed as free
     (unbound) molar concentrations, per compound and per potency record.
+  bridging_assumption: >
+    Free plasma concentration, after fu conversion, is treated as a numerical
+    surrogate for the free concentration that produced the reported in-vitro
+    potency, under the free-drug hypothesis. This is a conversion rule for
+    published numbers. It is NOT a claim that free plasma equals free
+    concentration at a tumour, nor that the free-drug hypothesis holds for
+    these compounds. The design check shows the site-of-action version of the
+    question is unrecoverable from these data at any band.
+  censored_records: exclude   # solubility-limited potencies are not potencies
   classification:
     attainable: delta >= indeterminate_band
     not_attainable: delta <= -indeterminate_band
@@ -75,31 +88,42 @@ multiverse:
   fu_medium: [0.01, 0.05, 0.10, 0.20]
   analyte_inflation: [1.0, 2.0, 5.0]
   exposure_reference: [oral_only, oral_and_ip, any_route]
-  potency_endpoint: [GI50, IC50, LC50]
+  potency_endpoint: [GI50, IC50, LC50, TGI, EC50]
+  exposure_metric: [cmax, mean_over_interval, auc_derived]
+  censoring_treatment: [exclude_censored, exclude_above_ceiling, keep_all]
+  solubility_ceiling_nM: [43.8, 438.0, 1970.7]   # Jaeger 2007, water to plant extract
 
 design_check:
-  n_scenarios: 20000
+  n_scenarios: 200000
   seed: 20261228
+  potency_free_range_M: [1.0e-9, 1.0e-5]
+  exposure_free_range_M: [1.0e-10, 1.0e-6]
   fu_plasma_range: [1.0e-4, 3.0e-4]
   fu_medium_range: [0.01, 0.20]
+  solubility_range_M: [1.0e-8, 1.0e-6]     # brackets Jaeger 2007's 43.8-1971 nM
+  kp_uu_range: [0.01, 10.0]
+  exposure_relevance_range: [0.001, 1.0]
   fu_plasma_assumption_error_fold: 3.0
   fu_medium_assumption_error_fold: 5.0
-  max_naive_rule_error_rate: 0.20   # naive rule must FAIL above this to be rejected
-  max_locked_rule_error_rate: 0.01  # locked rule must stay below this outside the band
+  max_locked_rule_error_rate: 0.01
+  min_naive_rule_error_rate: 0.20
+  min_broad_estimand_error_rate: 0.20
 
 predictions:
-  # Committed before any held-out value is examined. Wrong predictions are
-  # reported as wrong.
+  # Committed before any held-out potency value is examined. The exposure side
+  # is already seen, so these are predictions about held-out potency data only.
+  # Wrong predictions are reported as wrong.
   - id: P1
     statement: >
-      For betulinic acid, the free-concentration delta is negative at every
-      point in the committed multiverse, i.e. classified not_attainable.
+      In the held-out NCI-60 data, the share of betulinic acid potency values
+      above the 1970.7 nM plant-extract solubility ceiling exceeds 0.80, as it
+      does in the ChEMBL development set (0.94).
   - id: P2
     statement: >
-      For betulinic acid, the total-concentration comparison classifies at
-      least one specification as attainable, demonstrating that the
-      total-versus-free decision alone can flip the paper's conclusion.
+      Explicit censoring in the held-out sources understates solubility
+      limitation: the share of records flagged censored is below the share
+      lying above the 1970.7 nM ceiling.
   - id: P3
     statement: >
-      For inotodiol, at least one specification is indeterminate rather than
-      not_attainable, because its plasma protein binding is unmeasured.
+      For betulinic acid, after excluding censored records, delta is negative
+      at every multiverse point, i.e. not_attainable.
