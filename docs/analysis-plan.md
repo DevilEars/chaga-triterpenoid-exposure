@@ -14,14 +14,27 @@ correct. Measuring the development set then showed the problem is not marginal:
 
 | Finding | Value |
 |---|---|
-| Betulinic acid potency records in ChEMBL | 646 convertible, median 12,700 nM |
+| Betulinic acid potency records in ChEMBL | 645 convertible, median 12,700 nM |
 | Above the measured water solubility, 43.8 nM | 99.5 % |
 | Above the measured plant-extract solubility, 1,970.7 nM | 94.0 % |
-| Flagged censored by ChEMBL's relation operator | 9.0 % |
+| Flagged censored by ChEMBL's relation operator | 9.1 % |
 
 The literature flags about a tenth of its own censoring. The paper's primary
 finding is therefore that finding, and the attainability comparison becomes a
 short secondary section rather than the point.
+
+A later provenance check, run before the lock, found that NCI-60 DTP data is
+already inside the ChEMBL development set: one complete 60-cell-line GI50
+panel arrives as a PubChem BioAssay deposit (`src_id` 7, document
+`CHEMBL1201862`) and was fetched and examined with everything else; the same
+deposit contributes 52 of betulin's 227 records, and none of inotodiol's four.
+NCI-60 was
+therefore moved from held out to development, and the two predictions that
+named it were rewritten. The earlier claim in this plan and in `config.yaml`
+that no NCI-60 value had been seen was false; it is corrected rather than
+quietly dropped. `tests/test_provenance.py` now fails if a source declared
+held out is detectable in the development fetch, so this cannot recur
+silently.
 
 ## 1. Quantity, bridging assumption and nuisance factors
 
@@ -82,7 +95,17 @@ attainable kind of activity, which the cytotoxicity question does not touch.
 ## 3. Development data, stated accurately
 
 Development: **ChEMBL**, fetched and characterised in full by
-`scripts/01_fetch.py`. Held out until lock: **NCI-60 DTP, PRISM, GDSC**.
+`scripts/01_fetch.py`, **including the NCI-60 DTP GI50 panel that ChEMBL
+carries as a PubChem BioAssay deposit**. Held out until lock: **PRISM, GDSC**.
+
+NCI-60 was initially declared held out. It is not: 60 records, covering 60
+distinct cell lines, all GI50, all from document `CHEMBL1201862`, were in the
+development fetch from the start. All 60 carry no relation operator — and they
+are the only convertible records in the whole set that carry none — and all 60
+exceed the plant-extract ceiling. Removing them moves the headline share above
+that ceiling from 0.9395 to 0.9333 and leaves all 39 surviving records intact,
+so the primary result does not depend on them; the predictions did, and were
+rewritten.
 
 The exposure side is **not** held out. Every pharmacokinetic number in this
 study was examined during the step 2 review. Predictions in section 6 are
@@ -177,10 +200,21 @@ point.
 
 ## 6. Predictions, committed before held-out potency data
 
-- **P1.** In held-out NCI-60 data, the share of betulinic acid potency values
-  above 1,970.7 nM exceeds 0.80, as it does in ChEMBL (0.94).
-- **P2.** Explicit censoring understates solubility limitation: the share
-  flagged censored is below the share above the ceiling.
+- **P1.** In held-out **PRISM and GDSC** data, the share of betulinic acid
+  potency values above 1,970.7 nM exceeds 0.80, as it does in ChEMBL (0.94).
+  NCI-60 is no longer named here: its values are development data, and in the
+  panel already seen the share is 60/60, so a prediction about it would be a
+  restatement.
+- **P2.** Explicit censoring understates solubility limitation: in **PRISM and
+  GDSC**, the share flagged censored by the source's own operator is below the
+  share above the ceiling. In ChEMBL this holds (9.0 % against 94.0 %), but
+  that comparison is weakened by provenance: **every** convertible ChEMBL
+  record with no relation operator is from the NCI-60 deposit — all 60 of
+  them — so the unflagged group is entirely one ingestion artefact and not
+  literature practice. Excluding the deposit leaves 585 records split 526 `=`,
+  58 `>`, 1 `>=` and none unflagged, giving 10.1 % flagged against 93.3 %
+  above the ceiling, so the gap holds without depending on the deposit at
+  all.
 - **P3.** After excluding censored records, delta is negative at every
   multiverse point.
 
