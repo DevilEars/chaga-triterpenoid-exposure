@@ -10,9 +10,11 @@ study:
     they are cytotoxic in vitro?
   lock_date: null            # set to the commit date when the lock commit is made
   seen_statement: >
-    Not yet locked. Potency side: no NCI-60, PRISM or GDSC value has been seen;
-    the whole ChEMBL development set has been fetched and characterised, so it
-    is development data and not held out. Exposure side: fully examined in the
+    Not yet locked. Potency side: no PRISM or GDSC value has been seen. The
+    whole ChEMBL development set has been fetched and characterised, so it is
+    development data and not held out; that set contains one complete NCI-60
+    GI50 panel (60 records, 60 cell lines, document CHEMBL1201862), so NCI-60
+    DTP values HAVE been seen, and 60 of 60 exceed the plant-extract ceiling. Exposure side: fully examined in the
     step 2 review, so no exposure number in this study is out-of-sample, and
     predictions combining the two are predictions about held-out potency data
     only. Solubility anchors are taken from the abstract of Jaeger 2007
@@ -60,14 +62,16 @@ estimand:
 
 data:
   development:
-    source: chembl
+    sources: [chembl, nci60_dtp]
     rationale: >
-      Chosen before any held-out value was examined, and chosen as the
-      contaminated set on purpose: the five incidentally seen records are
-      ChEMBL records, so quarantining ChEMBL as development data keeps the
-      held-out sources clean.
+      ChEMBL was chosen as the contaminated set on purpose: the incidentally
+      seen records are ChEMBL records, so quarantining ChEMBL keeps the
+      held-out sources clean. NCI-60 DTP was then found to be inside ChEMBL
+      and is therefore development data, not held out. A full 60-cell-line
+      GI50 panel reaches ChEMBL as a PubChem BioAssay deposit (src_id 7,
+      document CHEMBL1201862) and was fetched and examined with the rest.
+      Calling it held out would be false.
   held_out:
-    - nci60_dtp
     - prism
     - gdsc
   sources:

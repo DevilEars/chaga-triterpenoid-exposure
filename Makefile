@@ -24,7 +24,13 @@ check:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run pytest
-	uv run pip-audit --skip-editable
+# pillow (via matplotlib) carries CVE-2026-137940: an ImageMath crash on an
+# INT32_MIN / -1 division. Nothing here calls ImageMath, so the path is
+# unreachable. No fixed release exists; the fix is merged upstream for 13.1.0,
+# which is not on PyPI. Pinning an older pillow trades this one unreachable bug
+# for roughly seventy reachable ones. tests/test_dependencies.py fails once
+# 13.1.0 lands, which is the signal to remove this flag.
+	uv run pip-audit --skip-editable --ignore-vuln CVE-2026-137940
 
 clean:
 	rm -rf data/raw/* data/processed/* results/* paper/manuscript.md
