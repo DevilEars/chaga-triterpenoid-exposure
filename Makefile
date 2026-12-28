@@ -20,6 +20,7 @@ paper:
 all: fetch prepare models figures paper
 
 check:
+	uv lock --check
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run pytest
