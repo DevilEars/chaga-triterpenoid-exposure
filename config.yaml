@@ -1,6 +1,105 @@
 # Analyses change through this file. Do not copy scripts.
-# Example entry (fetch skips cleanly when offline).
-datasets:
-  - name: example
-    url: https://example.com/nonexistent.csv
-    description: Documented example dataset. Replace with a public omics source.
+# Locked by the pre-locking protocol in AGENTS.md. Any change after the lock
+# date goes in DEVIATIONS.md.
+
+study:
+  name: chaga-triterpenoid-exposure
+  question: >
+    Do chaga (Inonotus obliquus) triterpenoids reach, in any attainable
+    exposure measured in the published literature, the concentrations at which
+    they are cytotoxic in vitro?
+  lock_date: null            # set to the commit date when the lock commit is made
+  seen_statement: >
+    Not yet locked. Seen at drafting time: no NCI-60, PRISM or GDSC value; five
+    ChEMBL activity records for betulinic acid, surfaced incidentally during the
+    data-access check of 2026-12-27 (four GI50/IC50 values and one assay
+    description). Not seen: every value in the held-out sources below.
+
+compounds:
+  betulinic_acid:
+    chembl_id: CHEMBL269277
+    pubchem_cid: 64971
+    in_exposure_comparison: true
+  inotodiol:
+    chembl_id: CHEMBL449088
+    in_exposure_comparison: true
+  betulin:
+    chembl_id: CHEMBL23236
+    in_exposure_comparison: false   # no oral PK study exists; content analysis only
+
+estimand:
+  # The quantity the rule measures.
+  definition: >
+    delta = log10(C_exposure) - log10(C_potency), both expressed as free
+    (unbound) molar concentrations, per compound and per potency record.
+  classification:
+    attainable: delta >= indeterminate_band
+    not_attainable: delta <= -indeterminate_band
+    indeterminate: abs(delta) < indeterminate_band
+  indeterminate_band_log10: 1.0   # justified by the step-3 design check
+  species_scaling: none           # animal exposures reported as measured
+  pooling:
+    across_endpoints: false        # GI50, IC50, LC50, TGI never pooled
+    across_routes: false           # oral, IP, IV reported separately
+
+data:
+  development:
+    source: chembl
+    rationale: >
+      Chosen before any held-out value was examined, and chosen as the
+      contaminated set on purpose: the five incidentally seen records are
+      ChEMBL records, so quarantining ChEMBL as development data keeps the
+      held-out sources clean.
+  held_out:
+    - nci60_dtp
+    - prism
+    - gdsc
+  sources:
+    nci60_dtp:
+      host: dtp.cancer.gov
+      description: NCI-60 GI50/TGI/LC50 dose-response matrix
+    prism:
+      host: api.figshare.com
+      description: DepMap PRISM repurposing secondary screen, via versioned figshare DOI
+    gdsc:
+      host: ftp.sanger.ac.uk
+      description: GDSC release files
+    chembl:
+      host: www.ebi.ac.uk
+      description: Literature-curated bioactivity, development set
+
+# Free parameters. Ranges committed before the multiverse runs.
+multiverse:
+  potency_summary: [median, p10, min]
+  fu_plasma_betulinic_acid: [1.0e-4, 2.0e-4, 3.0e-4]
+  fu_medium: [0.01, 0.05, 0.10, 0.20]
+  analyte_inflation: [1.0, 2.0, 5.0]
+  exposure_reference: [oral_only, oral_and_ip, any_route]
+  potency_endpoint: [GI50, IC50, LC50]
+
+design_check:
+  n_scenarios: 20000
+  seed: 20261228
+  fu_plasma_range: [1.0e-4, 3.0e-4]
+  fu_medium_range: [0.01, 0.20]
+  fu_plasma_assumption_error_fold: 3.0
+  fu_medium_assumption_error_fold: 5.0
+  max_naive_rule_error_rate: 0.20   # naive rule must FAIL above this to be rejected
+  max_locked_rule_error_rate: 0.01  # locked rule must stay below this outside the band
+
+predictions:
+  # Committed before any held-out value is examined. Wrong predictions are
+  # reported as wrong.
+  - id: P1
+    statement: >
+      For betulinic acid, the free-concentration delta is negative at every
+      point in the committed multiverse, i.e. classified not_attainable.
+  - id: P2
+    statement: >
+      For betulinic acid, the total-concentration comparison classifies at
+      least one specification as attainable, demonstrating that the
+      total-versus-free decision alone can flip the paper's conclusion.
+  - id: P3
+    statement: >
+      For inotodiol, at least one specification is indeterminate rather than
+      not_attainable, because its plasma protein binding is unmeasured.
