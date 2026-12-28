@@ -17,7 +17,10 @@ study:
     predictions combining the two are predictions about held-out potency data
     only. Solubility anchors are taken from the abstract of Jaeger 2007
     (10.1055/s-2007-967106); its full text could not be reached and its method
-    and detection limit are therefore unverified.
+    and detection limit are therefore unverified. The development set's
+    surviving-record counts at all five committed solubility ceilings have been
+    computed and seen, so the committed ceiling list is design work on
+    development data, not a held-out quantity.
 
 compounds:
   betulinic_acid:
@@ -91,7 +94,11 @@ multiverse:
   potency_endpoint: [GI50, IC50, LC50, TGI, EC50]
   exposure_metric: [cmax, mean_over_interval, auc_derived]
   censoring_treatment: [exclude_censored, exclude_above_ceiling, keep_all]
-  solubility_ceiling_nM: [43.8, 438.0, 1970.7]   # Jaeger 2007, water to plant extract
+  solubility_ceiling_nM: [43.8, 438.0, 1970.7, 10000.0, 100000.0]
+  # 43.8 and 1970.7 are Jaeger 2007's measured water and plant-extract values;
+  # 438.0 interpolates; 10000 and 100000 are deliberately over-generous ceilings
+  # so the result is reported across three orders of magnitude rather than
+  # resting on one abstract's number.
 
 design_check:
   n_scenarios: 200000
@@ -100,7 +107,7 @@ design_check:
   exposure_free_range_M: [1.0e-10, 1.0e-6]
   fu_plasma_range: [1.0e-4, 3.0e-4]
   fu_medium_range: [0.01, 0.20]
-  solubility_range_M: [1.0e-8, 1.0e-6]     # brackets Jaeger 2007's 43.8-1971 nM
+  solubility_range_M: [1.0e-8, 1.0e-4]     # covers every committed multiverse ceiling
   kp_uu_range: [0.01, 10.0]
   exposure_relevance_range: [0.001, 1.0]
   fu_plasma_assumption_error_fold: 3.0

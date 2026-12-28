@@ -44,7 +44,16 @@ stated as a limit rather than a step.
 
 **Nuisance factors.** Plasma unbound fraction (betulinic acid 1e-4 to 3e-4 in
 mouse, rat and dog; human untested; inotodiol and betulin unmeasured); assay
-medium protein, essentially never reported; aqueous solubility and
+medium protein, essentially never reported, and demonstrably decisive: Seibert
+and colleagues found EC50 values linearly correlated with medium albumin
+concentration, with EC50 ratios with and without 4 % albumin ranging from about
+1 to 500 across compounds (10.1016/s0887-2333(02)00014-0), and a companion
+study found that raising bovine serum albumin from 1.2 to 40 mg/mL raised EC50
+values 3.4- to 34.4-fold, with availability further reduced for the most
+hydrophobic compounds by partitioning into lipids
+(10.1016/s0300-483x(02)00085-9). Both are cited as support for the premise and
+for the committed `fu_medium` range, not for a value specific to these
+triterpenoids; neither paper was read in full. Further nuisance factors: aqueous solubility and
 precipitation; non-specific binding to plasticware and cells; analyte
 definition, free parent against hydrolysed conjugates; reference route for
 bioavailability, intravenous against intraperitoneal; formulation; species and
@@ -85,7 +94,37 @@ Solubility anchors come from the abstract of Jäger 2007
 (10.1055/s-2007-967106): 0.02 µg/mL in water, 0.9 µg/mL in a pH 7.3 aqueous
 plant extract, 40.1 µg/mL at pH 11.5, with the excess over the water limit
 attributed to biocolloid interactions. The full text could not be reached, so
-the measurement method and its detection limit are unverified.
+the measurement method and its detection limit are unverified. Because that
+anchor rests on one unreachable abstract, the committed multiverse adds two
+deliberately over-generous ceilings, 10 µM and 100 µM, so the result is
+reported across three orders of magnitude.
+
+Surviving records in the development set, counting only betulinic acid records
+that ChEMBL marks with `standard_relation` `=` and whose `standard_value`
+falls at or below each ceiling. Of 664 fetched records, 645 convert to a
+positive nanomolar value and 526 of those carry relation `=`. Shares below are
+of the 645 convertible records.
+
+| Solubility ceiling | nM | Records surviving | Share of 645 |
+|---|---|---|---|
+| Water (Jäger, 0.02 µg/mL) | 43.8 | 3 | 0.5 % |
+| Interpolated | 438.0 | 8 | 1.2 % |
+| Plant extract, pH 7.3 (0.9 µg/mL) | 1,970.7 | 39 | 6.0 % |
+| Over-generous | 10,000 | 171 | 26.5 % |
+| Very over-generous | 100,000 | 513 | 79.5 % |
+
+These counts come from ChEMBL's curated `standard_*` fields, which
+`src/research/potency.py` uses. The raw `value`/`units` fields give 445
+convertible records and 31 at the plant-extract ceiling, because 141 records
+carry no raw unit; the `standard_*` figures are the ones reported.
+
+At the two measured ceilings the attainability comparison therefore rests on 3
+and 39 records. That is not a distribution, and those records are not a random
+subset: they are the measurements from studies that happened to test at low
+concentrations. The attainability comparison is accordingly reported as
+illustrative and explicitly underpowered, and the methods finding — that almost
+no usable potency measurement for this compound sits below a defensible
+solubility ceiling — is the primary result.
 
 ## 4. Design check, with its failures
 
@@ -95,25 +134,38 @@ solubility ceiling, a tissue-to-plasma free ratio and an exposure-relevance
 factor, perturbs the assumed unbound fractions by up to 3-fold (plasma) and
 5-fold (medium), and asks which rules recover the true classification.
 
+The simulated solubility range is `[1e-8, 1e-4]` M, widened from `[1e-8, 1e-6]`
+so that it covers every committed multiverse ceiling. "Classifiable" is the
+share of triples whose true delta lies outside the band, after masking — the
+denominator of the error rate, not the rule's own yield.
+
 | Rule and estimand | Error outside the 1.0 band | Classifiable |
 |---|---|---|
-| Free-concentration rule, uncensored records | 0.0004 | 9.0 % |
-| Free-concentration rule, all records | **0.307** | 62.5 % |
-| Total-concentration rule, uncensored records | **0.302** | 9.0 % |
-| Free-concentration rule against the site-of-action estimand | **0.534** | 85.3 % |
+| Free-concentration rule, uncensored records | 0.0004 | 22.4 % |
+| Free-concentration rule, all records | **0.170** | 62.5 % |
+| Total-concentration rule, uncensored records | **0.450** | 22.4 % |
+| Free-concentration rule against the site-of-action estimand | **0.382** | 85.3 % |
+
+Under the narrower `[1e-8, 1e-6]` range these were 0.0004 (9.0 % classifiable),
+0.307, 0.302 and 0.534. The locked rule's error is unchanged at 0.0004 under
+both; widening moves the recorded failures but does not repair any of them.
 
 Two failures are recorded rather than designed around, as step 3 requires.
-Including solubility-censored records takes the rule to 31 % error, which is
+Including solubility-censored records takes the rule to 17 % error, which is
 why censored records are excluded and not modelled as a covariate. The
-site-of-action estimand reaches 53 % error, worse than chance, because Kp,uu
-and the realistic-exposure factor together span six orders of magnitude that
-the rule does not see; that estimand is abandoned, not hedged. 82 % of
-simulated triples are censored under these ranges, against 94 % of real records
-above the plant-extract ceiling, so the simulation is if anything optimistic.
+site-of-action estimand reaches 38 % error, because Kp,uu and the
+realistic-exposure factor together span six orders of magnitude that the rule
+does not see; that estimand is abandoned, not hedged. 58 % of simulated triples
+are censored under the widened range, against 94 % of real records above the
+plant-extract ceiling, so the simulation understates censoring, and by more
+than it did under the narrower range.
 
-The price of the surviving rule is that it classifies 9 % of triples. That is
-the paper's honest reach, and it belongs in the abstract rather than a
-limitations paragraph.
+The price of the surviving rule is the evaluable share: 22 % of simulated
+triples under the widened range, 9 % under the narrower one. That figure is a
+property of the simulated ranges, so the number that constrains the paper is
+the real surviving-record count in section 3 — 3 records at the water ceiling
+and 39 at the plant-extract ceiling. The real count belongs in the abstract
+rather than a limitations paragraph.
 
 ## 5. Multiverse
 
