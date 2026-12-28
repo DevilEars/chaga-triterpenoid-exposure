@@ -1,133 +1,158 @@
-# Analysis plan (step 3, pre-lock draft)
+# Analysis plan (step 3, revision 2, pre-lock)
 
-Not locked. This draft is circulated for independent methods review before the
-config is committed with a lock date, as the pre-locking protocol in AGENTS.md
-requires.
+Not locked. This revision follows an independent methods referee pass that
+returned "do not lock as written", and a measurement of the ChEMBL development
+set that changed the paper's shape. The first draft is at commit `815dd4a`;
+what follows replaces it.
 
-## 1. Quantity and nuisance factors
+## 0. What changed, and why
+
+The referee's central criticism was that the first design check could not fail
+for anything outside its own generative model, and that solubility and
+precipitation could invalidate the potency numbers themselves. Both were
+correct. Measuring the development set then showed the problem is not marginal:
+
+| Finding | Value |
+|---|---|
+| Betulinic acid potency records in ChEMBL | 646 convertible, median 12,700 nM |
+| Above the measured water solubility, 43.8 nM | 99.5 % |
+| Above the measured plant-extract solubility, 1,970.7 nM | 94.0 % |
+| Flagged censored by ChEMBL's relation operator | 9.0 % |
+
+The literature flags about a tenth of its own censoring. The paper's primary
+finding is therefore that finding, and the attainability comparison becomes a
+short secondary section rather than the point.
+
+## 1. Quantity, bridging assumption and nuisance factors
 
 **Quantity.** For each (compound, potency record, exposure record) triple,
 
     delta = log10(C_exposure_free) - log10(C_potency_free)
 
-both as free (unbound) molar concentrations. Classification: `attainable` if
-delta >= 1.0, `not_attainable` if delta <= -1.0, `indeterminate` otherwise. The
-1.0 log10 band is not a convention; it is the value the step-3 design check
-shows is needed (section 3).
+as free molar concentrations. `attainable` if delta >= 1.0, `not_attainable`
+if delta <= -1.0, `indeterminate` otherwise. The band is the width the design
+check requires, not a convention.
 
-Neither free concentration is observed. Published potency is measured in
-protein-containing culture medium; published exposure is a total plasma
-concentration. The rule therefore converts both using an assumed unbound
-fraction, and its validity depends on those assumptions.
+**Bridging assumption, explicit and limited.** Free plasma concentration, after
+f_u conversion, is treated as a *numerical surrogate* for the free
+concentration that produced the reported in-vitro potency, under the free-drug
+hypothesis. It is not a claim that free plasma equals free concentration at a
+tumour, nor that the free-drug hypothesis holds for these lipophilic, poorly
+soluble compounds. Section 4 shows the site-of-action version of the question
+cannot be recovered from these data at any band, which is why the assumption is
+stated as a limit rather than a step.
 
-**Nuisance factors, from the step-2 review:**
+**Nuisance factors.** Plasma unbound fraction (betulinic acid 1e-4 to 3e-4 in
+mouse, rat and dog; human untested; inotodiol and betulin unmeasured); assay
+medium protein, essentially never reported; aqueous solubility and
+precipitation; non-specific binding to plasticware and cells; analyte
+definition, free parent against hydrolysed conjugates; reference route for
+bioavailability, intravenous against intraperitoneal; formulation; species and
+strain; potency endpoint and exposure duration; exposure metric and duration
+matching; tissue-to-plasma free ratio; disease state; chaga origin and
+preparation; compound instability over the assay.
 
-1. Plasma unbound fraction. Betulinic acid is 99.97-99.99% bound in mouse, rat
-   and dog plasma, so f_u is 1e-4 to 3e-4. Human plasma untested. Inotodiol's
-   binding is unmeasured.
-2. Assay medium protein content, which sets the unbound fraction in vitro.
-   Essentially never reported; serum supplementation is typically 5-10%.
-3. Analyte definition. One inotodiol study used alkaline hydrolysis, so its
-   measurement is total including conjugates.
-4. Reference route for bioavailability, intravenous versus intraperitoneal. The
-   two inotodiol studies use one each and their F values are not commensurable.
-5. Formulation: aqueous, surfactant suspension, microemulsion, nanoparticle.
-   No study characterises a plain aqueous preparation.
-6. Species and strain: CD-1, BALB/c, ICR mice; Sprague-Dawley, Wistar rats.
-7. Potency endpoint and exposure duration: GI50 at 48 h is not LC50 at 72 h.
-8. Disease state, which shifted triterpenoid kinetics in immunosuppressed and
-   liver-injured rats.
-9. Chaga origin, host tree, wild versus cultured material, preparation method.
+Handled from public data: plasma f_u for betulinic acid, analyte definition,
+route, formulation, species, endpoint, disease state, chaga origin. Entering
+only as committed ranges: medium f_u, solubility. Not handled and stated as
+limitations: non-specific binding, cell density and passage, Kp,uu, instability,
+and plasma f_u for inotodiol and betulin.
 
-**Handled with public data:** 1 for betulinic acid, 3, 4, 5, 6, 7, 8, 9.
-**Not handled:** 2 (assay medium protein is not reported, so it enters only as a
-committed range), 1 for inotodiol and betulin (unmeasured, so those compounds
-can reach `indeterminate` but not `not_attainable`). Compound stability and
-solubility limits in medium are also unreported and are **not** handled; they
-are a stated limitation, not a modelled factor.
+## 2. Scope
 
-## 2. Development data
+| Compound | Potency records | Oral PK | In the comparison |
+|---|---|---|---|
+| Betulinic acid | 646 | Yes | Yes |
+| Betulin | 220 | No | Content analysis only |
+| Inotodiol | 4 | Yes | No, too few records |
 
-Development set: **ChEMBL**. Held out until lock: **NCI-60 DTP, PRISM, GDSC**.
+The comparison exists for betulinic acid alone. Inotodiol keeps a place in the
+discussion because its LXR-beta agonism at sub-10 nM is a different and
+attainable kind of activity, which the cytotoxicity question does not touch.
 
-The split is deliberate rather than convenient. During the data-access check of
-2026-12-27, five ChEMBL activity records for betulinic acid were surfaced
-incidentally while testing whether the API returned usable records: four
-GI50/IC50 values and one assay description. No NCI-60, PRISM or GDSC value has
-been seen. Quarantining ChEMBL as the development set confines the known
-contamination to the set where design work is permitted and leaves the held-out
-sources clean.
+## 3. Development data, stated accurately
 
-## 3. Design check
+Development: **ChEMBL**, fetched and characterised in full by
+`scripts/01_fetch.py`. Held out until lock: **NCI-60 DTP, PRISM, GDSC**.
 
-`tests/test_design_check.py` simulates 20,000 triples with known true free
-concentrations, generates the observable total-plasma and in-medium values
-through randomly drawn nuisance factors over the step-2 ranges, then perturbs
-the analyst's assumed unbound fractions by up to 3-fold (plasma) and 5-fold
-(medium) and asks whether each rule recovers the true classification.
+The exposure side is **not** held out. Every pharmacokinetic number in this
+study was examined during the step 2 review. Predictions in section 6 are
+therefore predictions about held-out *potency* data combined with already-seen
+exposure data, and are weaker than clean out-of-sample predictions. Saying
+otherwise would be false, and an earlier draft of this plan did say otherwise.
 
-Results, reproducible by running the test:
+Solubility anchors come from the abstract of Jäger 2007
+(10.1055/s-2007-967106): 0.02 µg/mL in water, 0.9 µg/mL in a pH 7.3 aqueous
+plant extract, 40.1 µg/mL at pH 11.5, with the excess over the water limit
+attributed to biocolloid interactions. The full text could not be reached, so
+the measurement method and its detection limit are unverified.
 
-| Rule | Error rate outside the 1.0 log10 band |
-|---|---|
-| Locked free-concentration rule | 0.0005 |
-| Naive total-concentration rule | 0.4498 |
+## 4. Design check, with its failures
 
-The naive rule is also biased by +2.41 log10 (95% range 1.70 to 3.12) toward
-`attainable`, because it omits the f_u ratio entirely. It is therefore rejected
-as the primary rule and retained only as a reported sensitivity bound. At a 0.1
-log10 band the locked rule errs 6.0% of the time, which is why the band is 1.0
-and not smaller. 63% of simulated triples fall outside the band and can be
-classified; the remaining 37% are indeterminate by construction.
+`tests/test_design_check.py` simulates 200,000 triples with known true free
+concentrations, draws the nuisance factors over the step-2 ranges including a
+solubility ceiling, a tissue-to-plasma free ratio and an exposure-relevance
+factor, perturbs the assumed unbound fractions by up to 3-fold (plasma) and
+5-fold (medium), and asks which rules recover the true classification.
 
-The check can fail: if the locked rule exceeded 1% error the test fails and the
-rule is not locked, and if the naive rule fell below 20% error the stated reason
-for rejecting it would no longer hold and the plan would need revision. Both
-conditions are asserted.
+| Rule and estimand | Error outside the 1.0 band | Classifiable |
+|---|---|---|
+| Free-concentration rule, uncensored records | 0.0004 | 9.0 % |
+| Free-concentration rule, all records | **0.307** | 62.5 % |
+| Total-concentration rule, uncensored records | **0.302** | 9.0 % |
+| Free-concentration rule against the site-of-action estimand | **0.534** | 85.3 % |
 
-## 4. Multiverse
+Two failures are recorded rather than designed around, as step 3 requires.
+Including solubility-censored records takes the rule to 31 % error, which is
+why censored records are excluded and not modelled as a covariate. The
+site-of-action estimand reaches 53 % error, worse than chance, because Kp,uu
+and the realistic-exposure factor together span six orders of magnitude that
+the rule does not see; that estimand is abandoned, not hedged. 82 % of
+simulated triples are censored under these ranges, against 94 % of real records
+above the plant-extract ceiling, so the simulation is if anything optimistic.
 
-Ranges committed in `config.yaml` before the multiverse runs: potency summary
-(median, 10th percentile, minimum across lines); f_u plasma for betulinic acid
-(1e-4, 2e-4, 3e-4); f_u medium (0.01, 0.05, 0.10, 0.20); analyte inflation for
-hydrolysed measurements (1, 2, 5); exposure reference (oral only, oral and IP,
-any route); potency endpoint (GI50, IC50, LC50, never pooled). The primary
-result is stable only if the classification is identical at every point.
+The price of the surviving rule is that it classifies 9 % of triples. That is
+the paper's honest reach, and it belongs in the abstract rather than a
+limitations paragraph.
 
-## 5. Predictions, committed before held-out data
+## 5. Multiverse
 
-- **P1.** For betulinic acid, delta is negative at every multiverse point, i.e.
-  `not_attainable`.
-- **P2.** The total-concentration comparison classifies at least one
-  specification as `attainable`, demonstrating that the total-versus-free
-  decision alone can flip the conclusion.
-- **P3.** For inotodiol, at least one specification is `indeterminate` rather
-  than `not_attainable`, because its plasma binding is unmeasured.
+Nine dimensions committed in `config.yaml` before the multiverse runs: potency
+summary; plasma f_u; medium f_u; analyte inflation; exposure reference;
+potency endpoint; exposure metric; censoring treatment; solubility ceiling.
+The primary result is stable only if the classification is identical at every
+point.
+
+## 6. Predictions, committed before held-out potency data
+
+- **P1.** In held-out NCI-60 data, the share of betulinic acid potency values
+  above 1,970.7 nM exceeds 0.80, as it does in ChEMBL (0.94).
+- **P2.** Explicit censoring understates solubility limitation: the share
+  flagged censored is below the share above the ceiling.
+- **P3.** After excluding censored records, delta is negative at every
+  multiverse point.
 
 Wrong predictions are reported as wrong.
 
-## 6. What this design can and cannot conclude
+## 7. What this can and cannot conclude
 
-It **can** say whether published free-concentration exposures reach published
-free-concentration cytotoxic potencies, for these compounds, in animals, under
-stated assumptions, and whether that answer is stable across the multiverse.
+It **can** say what share of published betulinic acid cytotoxicity values lie
+above the compound's measured solubility, how much of that the source databases
+flag, and whether, among records that survive that filter, converted free
+exposures reach converted free potencies under stated assumptions.
 
-It **cannot** say that chaga does or does not have anticancer activity. A
-negative result bounds one mechanism, direct triterpenoid cytotoxicity at
-attainable free concentrations, and says nothing about polysaccharides, immune
-effects, receptor-level pharmacology at sub-cytotoxic concentrations (inotodiol
-is an LXR-beta agonist with EC50 below 10 nM, far below any cytotoxic
-concentration), or local gut-lumen concentrations, which are not plasma
-concentrations and may be orders of magnitude higher. It also cannot establish
-human exposure, which is unmeasured for all three compounds.
+It **cannot** say that chaga does or does not have anticancer activity; that
+human free concentrations ever reach or fail to reach a cytotoxic level, human
+pharmacokinetics being absent for all three compounds; anything about
+polysaccharides, immune effects, LXR agonism at sub-cytotoxic concentrations,
+or gut-lumen concentrations; or that free plasma represents free concentration
+at a site of action.
 
-If potency and attainable exposure are separated by several orders of
-magnitude, the conclusion is that systemic triterpenoid cytotoxicity is not a
-plausible mechanism at measured exposures, not that chaga is inert. If they
-overlap, the conclusion is only that the comparison is indeterminate and that
-better exposure data would be required, because an overlap sitting inside the
-1.0 log10 band is exactly the region the design check says the rule cannot
-resolve.
+A large separation supports only the statement that direct cytotoxicity by free
+parent triterpenoids is not a plausible mechanism at the plasma exposures
+measured in the included studies. An overlap inside the band supports only
+"indeterminate".
 
-Numbers in this plan come from the committed test. Numbers in the manuscript
-will come from `results/numbers.json` through the render script.
+Numbers in this plan come from the committed test and from
+`scripts/01_fetch.py`. Numbers in the manuscript will come from
+`results/numbers.json` through the render script.
